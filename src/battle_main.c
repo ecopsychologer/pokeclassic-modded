@@ -1854,61 +1854,31 @@ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum, bool8 fir
     s32 i, j;
     u8 monsCount;
     u8 reallevel = 0;
-	u8 fixedLVL = 0;
+    u8 avgLVL = 0;
+    u8 minLVL = 100;
     u8 maxLVL = 0;
     u8 min = 0;
     u8 range = 0;
     u8 rand = 0;
 	
-	if (GetMonData(&gPlayerParty[5], MON_DATA_SPECIES) != SPECIES_NONE)
-		fixedLVL = (GetMonData(&gPlayerParty[0], MON_DATA_LEVEL) + GetMonData(&gPlayerParty[1], MON_DATA_LEVEL) + GetMonData(&gPlayerParty[2], MON_DATA_LEVEL) + GetMonData(&gPlayerParty[3], MON_DATA_LEVEL) + GetMonData(&gPlayerParty[4], MON_DATA_LEVEL) + GetMonData(&gPlayerParty[5], MON_DATA_LEVEL)) / 6;
-	else if ((GetMonData(&gPlayerParty[5], MON_DATA_SPECIES) == SPECIES_NONE) && (GetMonData(&gPlayerParty[4], MON_DATA_SPECIES) != SPECIES_NONE))
-			fixedLVL = (GetMonData(&gPlayerParty[0], MON_DATA_LEVEL)+GetMonData(&gPlayerParty[1], MON_DATA_LEVEL)+GetMonData(&gPlayerParty[2], MON_DATA_LEVEL)+GetMonData(&gPlayerParty[3], MON_DATA_LEVEL)+GetMonData(&gPlayerParty[4], MON_DATA_LEVEL)) / 5;
-		else if ((GetMonData(&gPlayerParty[4], MON_DATA_SPECIES) == SPECIES_NONE) && (GetMonData(&gPlayerParty[3], MON_DATA_SPECIES) != SPECIES_NONE))
-			fixedLVL = (GetMonData(&gPlayerParty[0], MON_DATA_LEVEL)+GetMonData(&gPlayerParty[1], MON_DATA_LEVEL)+GetMonData(&gPlayerParty[2], MON_DATA_LEVEL)+GetMonData(&gPlayerParty[3], MON_DATA_LEVEL)) / 4;
-			else if ((GetMonData(&gPlayerParty[3], MON_DATA_SPECIES) == SPECIES_NONE) && (GetMonData(&gPlayerParty[2], MON_DATA_SPECIES) != SPECIES_NONE))
-				fixedLVL = (GetMonData(&gPlayerParty[0], MON_DATA_LEVEL)+GetMonData(&gPlayerParty[1], MON_DATA_LEVEL)+GetMonData(&gPlayerParty[2], MON_DATA_LEVEL)) / 3;
-				else if ((GetMonData(&gPlayerParty[2], MON_DATA_SPECIES) == SPECIES_NONE) && (GetMonData(&gPlayerParty[1], MON_DATA_SPECIES) != SPECIES_NONE))
-					fixedLVL = (GetMonData(&gPlayerParty[0], MON_DATA_LEVEL)+GetMonData(&gPlayerParty[1], MON_DATA_LEVEL)) / 2;
-					else if ((GetMonData(&gPlayerParty[1], MON_DATA_SPECIES) == SPECIES_NONE) && (GetMonData(&gPlayerParty[0], MON_DATA_SPECIES) != SPECIES_NONE))
-						fixedLVL = GetMonData(&gPlayerParty[0], MON_DATA_LEVEL);
-
-    for (i = 0; i < gPlayerPartyCount; i++) // loop through the party
+    // find max, min, avg pokemon level
+    for(i = 0; i < gPlayerPartyCount; i++) // loop through the party
     {
         if((GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) != SPECIES_NONE) && (GetMonData(&gPlayerParty[i], MON_DATA_LEVEL) > maxLVL)) // make sure there is a pokemon
         {
-            maxLVL = GetMonData(&gPlayerParty[i], MON_DATA_LEVEL);
+            maxLVL = GetMonData(&gPlayerParty[i], MON_DATA_LEVEL); // set max level
+        } else if((GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) != SPECIES_NONE) && (GetMonData(&gPlayerParty[i], MON_DATA_LEVEL) < minLVL)) // make sure there is a pokemon
+        {
+            minLVL = GetMonData(&gPlayerParty[i], MON_DATA_LEVEL); // set min level
         }
-
+        avgLVL = GetMonData(&gPlayerParty[i], MON_DATA_LEVEL); // set average level
     }
-    range = gTrainers[trainerNum].partySize;
-    i = 0;
-    /*
-    *
-    *case 1: if all pokemon are close in lvl, and the opponent has 2 or fewer pokemon
-    * 
-    * 
-    */
-
-    if (((maxLVL - fixedLVL) <= 2) && (range <= 2)) {
-        // all pokemon are close in lvl, and the opponent has 2 or fewer pokemon
-        min = maxLVL + 3;
-    } else if (((maxLVL - fixedLVL) <= 2) && (range <= 4)) {
-        // all pokemon are close in lvl, and the opponent has 4 or fewer pokemon
-        min = maxLVL + 2;
-    } else if ((maxLVL - fixedLVL) <= 2) {
-        // all pokemon are close in lvl
-        min = maxLVL + 1;
-    } else if (((maxLVL - fixedLVL) <= 5) && (range <= 4)) {
-        // all pokemon are somewhat close in lvl, and the opponent has 4 or fewer pokemon
-        min = maxLVL - 1;
-    } else if ((maxLVL - fixedLVL) <= 5) {
-        // all pokemon are somewhat close in lvl
-        min = maxLVL - 2;
-    } else {
-        min = (2 * maxLVL + fixedLVL) / 3;
-    }
-    
+    fixedLVL = avgLVL;
+    min = fixedLVL+2;
+    max = fixedLVL+7;
+    range = gPlayerPartyCount;
+    if (min <=0)
+        min=1;
 
     if (trainerNum == TRAINER_SECRET_BASE)
         return 0;
@@ -3063,6 +3033,7 @@ static void BattleStartClearSetData(void)
         gHitMarker |= HITMARKER_NO_ANIMATIONS;
     }
 
+    gBattleScripting.battleStyle = OPTIONS_BATTLE_STYLE_SHIFT;
     gBattleScripting.battleStyle = 0; //gSaveBlock2Ptr->optionsExpCurve;
 	gBattleScripting.expOnCatch = (B_EXP_CATCH >= GEN_6);
 	gBattleScripting.monCaught = FALSE;
